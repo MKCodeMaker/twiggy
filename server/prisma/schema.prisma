@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Diet {
+  veg
+  jain
+  eggetarian
+  nonveg
+}
+
+enum VegType {
+  veg
+  egg
+  nonveg
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  city         String   @default("Bengaluru")
+  address      String   @default("100 Feet Road, Indiranagar, Bengaluru")
+  lat          Float    @default(12.96801)
+  lng          Float    @default(77.5871)
+  diet         Diet     @default(nonveg)
+  allergens    String[] @default([])
+  budget       Int      @default(500)
+  isEvalUser   Boolean  @default(false) @map("is_eval_user")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  cart          Cart?
+  orders        Order[]
+  confirmations OrderConfirmation[]
+
+  @@map("users")
+}
+
+model Restaurant {
+  // Exact dataset IDs (R001-R120) must be preserved for automated tests
+  id          String  @id
+  name        String
+  city        String
+  cuisine     String
+  description String
+  lat         Float
+  lng         Float
+  rating      Float
+  openHours   String  @map("open_hours")
+  isOpen      Boolean @map("is_open")
+  priceBand   Int     @map("price_band")
+
+  dishes Dish[]
+  carts  Cart[]
+  orders Order[]
+
+  @@index([city, isOpen])
+  @@index([cuisine])
+  @@map("restaurants")
+}
+
+model Dish {
+  // Exact dataset IDs (D0001-D3000) must be preserved for automated tests
+  id           String   @id
+  restaurantId String   @map("restaurant_id")
+  name         String
+  vegType      VegType  @map("veg_type")
+  jainFriendly Boolean  @map("jain_friendly")
+  spiceLevel   Int      @map("spice_level")
+  allergens    String[] @default([])
+  price        Int
+  prepMinutes  Int      @map("prep_minutes")
+  rating       Float
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([restaurantId])
+  @@index([vegType, jainFriendly])
+  @@map("dishes")
+}
+
+model Cart {
+  id           String     @id @default(uuid())
+  userId       String     @unique @map("user_id")
+  restaurantId String?    @map("restaurant_id")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  items      CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id       String @id @default(uuid())
+  cartId   String @map("cart_id")
+  dishId   String @map("dish_id")
+  quantity Int
+
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dish Dish @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, dishId])
+  @@map("cart_items")
+}
+
+model OrderConfirmation {
+  id                         String    @id @default(uuid())
+  userId                     String    @map("user_id")
+  restaurantId               String    @map("restaurant_id")
+  cartSnapshotHash           String    @map("cart_snapshot_hash")
+  deliveryAddress            String    @map("delivery_address")
+  subtotal                   Int
+  deliveryFee                Int       @map("delivery_fee")
+  totalAmount                Int       @map("total_amount")
+  etaMinutes                 Int       @map("eta_minutes")
+  requiresHighValueReconfirm Boolean   @default(false) @map("requires_high_value_reconfirm")
+  expiresAt                  DateTime  @map("expires_at")
+  usedAt                     DateTime? @map("used_at")
+  createdAt                  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("order_confirmations")
+}
+
+model Order {
+  id              String      @id
+  userId          String      @map("user_id")
+  restaurantId    String      @map("restaurant_id")
+  status          OrderStatus @default(PLACED)
+  deliveryAddress String      @map("delivery_address")
+  subtotal        Int
+  deliveryFee     Int         @map("delivery_fee")
+  totalAmount     Int         @map("total_amount")
+  etaMinutes      Int         @map("eta_minutes")
+  cancelReason    String?     @map("cancel_reason")
+  statusHistory   Json        @default("[]") @map("status_history")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id])
+  items      OrderItem[]
+
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(uuid())
+  orderId   String @map("order_id")
+  dishId    String @map("dish_id")
+  dishName  String @map("dish_name")
+  unitPrice Int    @map("unit_price")
+  quantity  Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish  Dish  @relation(fields: [dishId], references: [id])
+
+  @@map("order_items")
+}
