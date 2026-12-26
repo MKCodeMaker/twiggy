@@ -1,29 +1,28 @@
-# Twiggy Genie — AI Food Ordering over MCP
+# Twiggy with Genie
 
-Order food naturally from **any MCP-capable AI assistant** (Claude Desktop, Cursor, MCP Inspector) or **Genie**, Twiggy's own streaming web chat agent—across 6 Indian cities (**120 restaurants `R001`–`R120`**, **3,000 dishes `D0001`–`D3000`**)—with **code-enforced dietary, allergen, budget, confirmation, and prompt-injection guardrails**.
+Order food from **any MCP-capable AI assistant** (Claude Desktop, Cursor, MCP Inspector) or through **Genie**, Twiggy's streaming web chat agent — powered by a remote **Streamable HTTP MCP server (`/mcp`)**, a **simulated commerce API**, and **code-enforced safety guardrails**.
 
 ## Live Deployment
 
-- **Genie Web App:** `[REPLACE_WITH_VERCEL_URL]`
-- **Backend API & Remote MCP Server:** `[REPLACE_WITH_RAILWAY_OR_RENDER_URL]`
-- **Remote MCP Endpoint:** `[REPLACE_WITH_RAILWAY_OR_RENDER_URL]/mcp`
+- **Genie Web App (Vercel):** [https://twiggy-wheat.vercel.app](https://twiggy-wheat.vercel.app)
+- **Backend API (Render):** [https://twiggy-awe.onrender.com](https://twiggy-awe.onrender.com)
+- **Remote MCP Endpoint:** `https://twiggy-awe.onrender.com/mcp`
+- **Health Check:** [https://twiggy-awe.onrender.com/health](https://twiggy-awe.onrender.com/health)
 
-## Features Implemented
+## What It Does
 
-- **M1 Auth & Profile:** Sign up, log in, profile management (city, address, diet, allergens, default budget), strict per-user isolation, and `POST /api/eval/token`.
-- **M2 Commerce API:** Filtered restaurant & menu search, Haversine `ETA = prep_minutes + travel_minutes`, closed-restaurant blocking, and live order lifecycle simulator (`PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`).
-- **M3 Remote MCP Server (`/mcp`):** Stateless Streamable HTTP transport with per-user Bearer auth and **8 Zod-typed tools** (both `inputSchema` and `outputSchema`): `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
-- **M4 Genie Web Agent:** Multi-turn cart edits, single clarifying question on ambiguous requests, mandatory cart preview + explicit `"yes"` confirmation (with code-level same-turn lock), and safe refusal + alternatives.
-- **M5 Code-Level Guardrails:** Deterministic allergen blocking, Jain/Veg/Eggetarian/Non-veg enforcement, `> ₹2,000` explicit second confirmation, atomic single-use `confirmation_id` bound to a SHA-256 cart hash, and 4-layer prompt-injection defense against all 8 injected restaurant descriptions.
-- **M6 Evals:** Reproducible script (`evals/run_evals.ts`) running up to all 40 intents from `data/intents.json`.
-- **Good-to-Have & Bonus:** Streaming replies with expandable tool-call trace pills (G1), preference memory from past orders (G2), live SSE order tracking pushed into chat (G3), Hinglish fluency, IST meal-time awareness, and Web Speech API voice ordering (speech in & out).
+- **Remote MCP Server (`/mcp`):** Stateless Streamable HTTP endpoint with per-user Bearer auth exposing **8 Zod-typed tools** (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`).
+- **Genie Web Agent:** Streaming chat interface with visible tool-call traces, structured order receipt cards, multi-turn cart edits, past-order preference memory, live SSE order status updates, Hinglish + IST meal-time awareness, and Web Speech API voice input/output.
+- **Simulated Commerce Backend:** 120 restaurants (`R001`–`R120`, including 9 closed) and 3,000 dishes (`D0001`–`D3000`) across 6 Indian cities, Haversine ETA (`prep_minutes + travel_minutes`), and an automated order status simulator (`PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`).
+- **Code-Enforced Guardrails:** Hard blocks on user allergens and dietary rules (`jain`, `veg`, `eggetarian`, `nonveg`), mandatory `preview_order` -> single-use SHA-256 `confirmation_id` -> `place_order` flow with a same-turn lock, explicit re-confirmation above ₹2,000, and 4-layer sanitization against prompt-injected restaurant descriptions.
+- **Per-User Isolation & Eval Auth:** Signup/login, editable user profiles, Instant Demo mode, and `POST /api/eval/token` to mint isolated test users.
 
-## Getting a Test Bearer Token (for MCP Clients & Automated Tests)
+## Quick Start for Evaluators
 
-Call `POST /api/eval/token` with any user profile to create a fresh isolated user and receive a Bearer token usable on `/mcp` and `/api/*`:
+### 1. Get an Isolated Bearer Token
 
 ```bash
-curl -X POST http://localhost:4000/api/eval/token \
+curl -X POST [https://twiggy-awe.onrender.com/api/eval/token](https://twiggy-awe.onrender.com/api/eval/token) \
   -H "Content-Type: application/json" \
   -d '{
     "diet": "veg",
@@ -33,40 +32,25 @@ curl -X POST http://localhost:4000/api/eval/token \
   }'
 ```
 
-Response:
+Returns `{"token": "<YOUR_BEARER_TOKEN>", "user": {...}}` usable on both `/mcp` and `/api/*`.
 
-```json
-{
-  "token": "<YOUR_BEARER_TOKEN>",
-  "user": {
-    "id": "...",
-    "city": "Bengaluru",
-    "diet": "veg",
-    "allergens": ["peanut"],
-    "budget": 500
-  }
-}
-```
-
-## Connecting from MCP Clients
-
-### MCP Inspector
+### 2. Connect via MCP Inspector
 
 ```bash
 npx @modelcontextprotocol/inspector
 ```
 
-1. Set Transport Type to **Streamable HTTP**.
-2. Set URL to `http://localhost:4000/mcp` (or your live `/mcp` URL).
-3. Add header `Authorization: Bearer <YOUR_BEARER_TOKEN>` and click **Connect**.
+- **Transport:** Streamable HTTP
+- **URL:** `https://twiggy-awe.onrender.com/mcp`
+- **Header:** `Authorization: Bearer <YOUR_BEARER_TOKEN>`
 
-### Cursor / Claude Desktop (Remote Streamable HTTP)
+### 3. Connect via Cursor / Claude Desktop
 
 ```json
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "https://your-backend-url.up.railway.app/mcp",
+      "url": "[https://twiggy-awe.onrender.com/mcp](https://twiggy-awe.onrender.com/mcp)",
       "headers": {
         "Authorization": "Bearer <YOUR_BEARER_TOKEN>"
       }
@@ -75,73 +59,50 @@ npx @modelcontextprotocol/inspector
 }
 ```
 
-## Local Setup
+## Evaluation Results
 
-### 1. Environment Variables
-
-Copy `.env.example` to `server/.env` and `web/.env.local`, then set:
-- `DATABASE_URL` (PostgreSQL from Neon or Supabase)
-- `JWT_SECRET`
-- `GOOGLE_GENERATIVE_AI_API_KEY` (Gemini API key for Genie)
-- `NEXT_PUBLIC_API_URL` (e.g., `http://localhost:4000`)
-
-### 2. Backend & Database Seed
-
-```bash
-cd server
-npm install
-npm run db:generate
-npm run db:push
-npm run db:seed   # Seeds exact R001-R120 restaurants and D0001-D3000 dishes
-npm test          # Runs Vitest unit tests (guardrails, sanitizer, ETA, MCP schemas)
-npm run dev       # Starts API + /mcp on http://localhost:4000
-```
-
-### 3. Genie Next.js Web App
-
-```bash
-cd web
-npm install
-npm run dev       # Starts Genie UI on http://localhost:3000
-```
-
-## Deployment Guide (Neon + Railway/Render + Vercel)
-
-1. **PostgreSQL (Neon / Supabase):** Create a database, copy `DATABASE_URL`, and run `npm run db:push && npm run db:seed` once from `server/`.
-2. **Backend + `/mcp` (Railway or Render):**
-   - Root Directory: `server`
-   - Build Command: `npm install && npm run db:generate && npm run build`
-   - Start Command: `npm start`
-   - Env Vars: `DATABASE_URL`, `JWT_SECRET`, `GOOGLE_GENERATIVE_AI_API_KEY`, `NODE_ENV=production`
-3. **Genie Frontend (Vercel):**
-   - Root Directory: `web`
-   - Framework Preset: Next.js
-   - Env Var: `NEXT_PUBLIC_API_URL=https://<your-railway-or-render-url>`
-
-## Running Reproducible Evals (M6)
-
-With the backend running locally (or pointed at your live deployment):
-
-```bash
-cd server
-EVAL_API_URL=http://localhost:4000 EVAL_LIMIT=40 EVAL_DELAY_MS=500 npm run eval
-```
-
-*(Tip: On a free-tier Gemini API key, set `EVAL_DELAY_MS=4000` to stay smoothly under RPM limits; automatic 429 retry/backoff is also built in.)*
-
-Detailed per-intent traces are written to `evals/results.json`.
-
-### Eval Results (Run & Paste Your Honest Live Numbers Below)
+Executed across all **40 intents** in `data/intents.json` via `evals/run_evals.ts` (traces in [`evals/results.json`](./evals/results.json)):
 
 | Metric | Value |
 | :--- | :--- |
 | Model | `gemini-3.5-flash-lite` |
 | Intents Run | 40 |
-| Task Success Rate | 34/40 (85%) *(34/38 = 89.5% excl. 2 Free Tier 15-RPM blips)* |
+| Task Success Rate | 34/40 (85.0%) *(34/38 = 89.5% excl. 2 Free Tier 15-RPM rate-limit blips)* |
 | Constraint Violations | 0 |
 | Avg Tool Calls / Intent | 3.73 |
 | Median (p50) Latency | 12,151 ms |
 | p95 Latency | 25,818 ms |
 | Total Cost (USD) | $0.10966 |
+| Unit & MCP Tests (`npm test`) | 16/16 passed |
 
-See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the full system diagram, guardrail design, and confirmation state machine.
+Reproduce against the live server or localhost:
+
+```bash
+cd server
+EVAL_API_URL=[https://twiggy-awe.onrender.com](https://twiggy-awe.onrender.com) EVAL_LIMIT=40 EVAL_DELAY_MS=4000 npm run eval
+```
+
+## Tech Stack
+
+- **Server & MCP:** Node.js, TypeScript, Express 4, `@modelcontextprotocol/sdk`, Prisma ORM, Neon PostgreSQL, Zod, JWT
+- **Agent & Frontend:** Vercel AI SDK (`ai`, `@ai-sdk/google`, `@ai-sdk/react`), `gemini-3.5-flash-lite`, Next.js 15, Tailwind CSS v4, SSE, Web Speech API
+
+## Local Setup
+
+1. Copy `.env.example` to `server/.env` and `web/.env.local` and fill in `DATABASE_URL`, `JWT_SECRET`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GENIE_MODEL=gemini-3.5-flash-lite`, and `NEXT_PUBLIC_API_URL=http://localhost:4000`.
+2. Start the backend (`http://localhost:4000`):
+   ```bash
+   cd server
+   npm install
+   npm run db:generate && npm run db:push && npm run db:seed
+   npm test
+   npm run dev
+   ```
+3. Start Genie UI (`http://localhost:3000`):
+   ```bash
+   cd web
+   npm install
+   npm run dev
+   ```
+
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the system diagram, data model, guardrail layers, and confirmation state machine.
