@@ -7,3 +7,5 @@ dist/
 .DS_Store
 coverage/
 evals/results.local.json
+
+design_inspiration/
