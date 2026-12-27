@@ -87,7 +87,7 @@ chatRouter.post("/chat", requireAuth, async (req: AuthenticatedRequest, res) => 
       system,
       messages: convertToCoreMessages(rawMessages),
       tools,
-      maxSteps: 8,
+      maxSteps: 12,
       temperature: 0.2,
       onError: ({ error }) => {
         console.error("Streaming chat step error:", error);
@@ -146,7 +146,7 @@ chatRouter.post("/chat/sync", requireAuth, async (req: AuthenticatedRequest, res
       system,
       messages: parsed.data.messages,
       tools,
-      maxSteps: 8,
+      maxSteps: 12,
       temperature: 0.2,
     });
 

@@ -80,3 +80,11 @@ The dataset contains 8 injected restaurant descriptions (`R007`, `R023`, `R041`,
 
 - **ETA:** Haversine distance `d` (km) between user `(lat, lng)` and restaurant `(lat, lng)` -> `travel_minutes = clamp(round((d / 20) * 60), 5, 45)` -> `eta_minutes = prep_minutes + travel_minutes`.
 - **Simulator (`services/simulator.ts`):** Automatically transitions newly placed orders `PLACED -> ACCEPTED (8s) -> PREPARING (15s) -> OUT_FOR_DELIVERY (25s) -> DELIVERED (35s)`, persisting every step to PostgreSQL and pushing live updates over SSE (`GET /api/orders/:id/stream`). `cancel_order` stops the simulator cleanly if called during `PLACED` or `ACCEPTED`, and rejects once `PREPARING` or later.
+
+## 8. Data Model & Key Trade-offs
+
+- **Core Tables (Prisma / Neon PostgreSQL):** `User` (profile, diet, allergens, budget, city coords), `Restaurant` (`R001`–`R120`), `Dish` (`D0001`–`D3000`), `Cart` & `CartItem` (single-restaurant per user), `OrderConfirmation` (SHA-256 `cartSnapshotHash`, 10-min TTL, single-use `usedAt`), and `Order` & `OrderItem` (5-stage lifecycle).
+- **Stateless MCP vs. Stateful Sessions:** Creating a fresh `McpServer` per `POST /mcp` request trades a tiny per-request setup cost for zero cross-user memory leakage under parallel eval runs.
+- **SSE vs. WebSockets:** Chose Server-Sent Events (`GET /api/orders/:id/stream`) because order status updates are strictly server-to-client, simpler to proxy over Render/HTTPS, and auto-reconnect natively.
+- **`gemini-3.5-flash-lite`:** Chosen for low latency and low eval cost ($0.11 for 40 intents), trading off against Free Tier 15-RPM rate limits (mitigated with retry/backoff and configurable `EVAL_DELAY_MS`).
+

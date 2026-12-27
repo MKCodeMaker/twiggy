@@ -106,3 +106,8 @@ EVAL_API_URL=[https://twiggy-awe.onrender.com](https://twiggy-awe.onrender.com) 
    ```
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the system diagram, data model, guardrail layers, and confirmation state machine.
+
+## AI Usage Log
+
+- Used AI coding assistance for scaffolding boilerplate, Prisma/Zod schema drafting, UI styling iterations, and debugging `@ai-sdk/google` Gemini 3 `thoughtSignature` compatibility.
+- All architecture decisions, guardrail logic, dataset verification, live debugging, and 40-intent eval analysis were reviewed, tested, and verified end-to-end by me.
